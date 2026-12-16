@@ -1,0 +1,18 @@
+# Duration of double-jump, no fall damage, and mace boost in seconds
+power-duration-seconds: 60
+
+# Upward and forward velocity for double jump
+double-jump-upward: 1.15
+double-jump-forward: 0.65
+
+# Bonus mace damage multiplier (1.0 = +1x bonus damage, totaling 2x damage)
+mace-bonus-multiplier: 1.0
+
+# Drop chance from chickens (0.02 = 2%)
+chicken-drop-chance: 0.02
+
+# Max hearts a player can stack (20 hearts = 40.0 health)
+max-hearts: 20
+
+# Ban message when a player reaches 0 hearts
+ban-message: "Your feathers were plucke of"
