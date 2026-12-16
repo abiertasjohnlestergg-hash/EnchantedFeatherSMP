@@ -1,0 +1,16 @@
+name: EnchantedFeatherSMP
+version: 1.0.0
+main: com.feathersmp.enchantedfeather.EnchantedFeatherPlugin
+api-version: '1.21'
+description: Custom Enchanted Feathers with double jump, mace boost, and heart lifesteal bans.
+
+commands:
+  feather:
+    description: Manage Enchanted Feathers and Feather SMP bans.
+    usage: /feather <give|reload|un-ban>
+    permission: enchantedfeather.admin
+
+permissions:
+  enchantedfeather.admin:
+    description: Allows access to /feather admin commands.
+    default: op
