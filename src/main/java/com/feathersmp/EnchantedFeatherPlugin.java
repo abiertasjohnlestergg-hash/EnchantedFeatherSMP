@@ -44,6 +44,7 @@ import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.util.Vector;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -99,9 +100,9 @@ public class EnchantedFeatherPlugin extends JavaPlugin implements Listener, Comm
                     .decoration(TextDecoration.ITALIC, false));
             meta.lore(List.of(
                     Component.text("Right-click to consume:", NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false),
-                    Component.text("• +1 Permanent Heart", NamedTextColor.RED).decoration(TextDecoration.ITALIC, false),
-                    Component.text("• Double Jump & No Fall Damage", NamedTextColor.GREEN).decoration(TextDecoration.ITALIC, false),
-                    Component.text("• +1x Bonus Mace Damage", NamedTextColor.GOLD).decoration(TextDecoration.ITALIC, false),
+                    Component.text("- +1 Permanent Heart", NamedTextColor.RED).decoration(TextDecoration.ITALIC, false),
+                    Component.text("- Double Jump & No Fall Damage", NamedTextColor.GREEN).decoration(TextDecoration.ITALIC, false),
+                    Component.text("- +1x Bonus Mace Damage", NamedTextColor.GOLD).decoration(TextDecoration.ITALIC, false),
                     Component.text("Cannot be stored in Ender Chests", NamedTextColor.DARK_RED).decoration(TextDecoration.ITALIC, false)
             ));
             meta.addEnchant(Enchantment.UNBREAKING, 1, true);
@@ -221,3 +222,6 @@ public class EnchantedFeatherPlugin extends JavaPlugin implements Listener, Comm
             ItemStack hotbarItem = event.getWhoClicked().getInventory().getItem(event.getHotbarButton());
             if (isEnchantedFeather(hotbarItem)) {
                 event.setCancelled(true);
+
+    
+
