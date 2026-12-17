@@ -222,6 +222,3 @@ public class EnchantedFeatherPlugin extends JavaPlugin implements Listener, Comm
             ItemStack hotbarItem = event.getWhoClicked().getInventory().getItem(event.getHotbarButton());
             if (isEnchantedFeather(hotbarItem)) {
                 event.setCancelled(true);
-
-    
-
