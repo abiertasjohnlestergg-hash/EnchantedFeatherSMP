@@ -65,23 +65,18 @@ public class EnchantedFeatherPlugin extends JavaPlugin implements Listener, Comm
         saveDefaultConfig();
         featherKey = new NamespacedKey(this, "enchanted_feather");
         pendingResetKey = new NamespacedKey(this, "pending_heart_reset");
-
         Bukkit.getPluginManager().registerEvents(this, this);
         if (getCommand("feather") != null) {
             getCommand("feather").setExecutor(this);
             getCommand("feather").setTabCompleter(this);
         }
-
         Bukkit.getScheduler().runTaskTimer(this, () -> {
             for (Player player : Bukkit.getOnlinePlayers()) {
                 if (hasActivePower(player)) {
-                    if (player.getGameMode() != GameMode.CREATIVE && player.getGameMode() != GameMode.SPECTATOR) {
-                        if (player.isOnGround()) {
-                            player.setAllowFlight(true);
-                        }
+                    if (player.getGameMode() != GameMode.CREATIVE && player.getGameMode() != GameMode.SPECTATOR && player.isOnGround()) {
+                        player.setAllowFlight(true);
                     }
-                } else if (activePowers.containsKey(player.getUniqueId())) {
-                    activePowers.remove(player.getUniqueId());
+                } else if (activePowers.remove(player.getUniqueId()) != null) {
                     if (player.getGameMode() != GameMode.CREATIVE && player.getGameMode() != GameMode.SPECTATOR) {
                         player.setAllowFlight(false);
                         player.setFlying(false);
@@ -96,8 +91,7 @@ public class EnchantedFeatherPlugin extends JavaPlugin implements Listener, Comm
         ItemStack item = new ItemStack(Material.FEATHER, amount);
         ItemMeta meta = item.getItemMeta();
         if (meta != null) {
-            meta.displayName(Component.text("Enchanted Feather", NamedTextColor.AQUA, TextDecoration.BOLD)
-                    .decoration(TextDecoration.ITALIC, false));
+            meta.displayName(Component.text("Enchanted Feather", NamedTextColor.AQUA, TextDecoration.BOLD).decoration(TextDecoration.ITALIC, false));
             meta.lore(List.of(
                     Component.text("Right-click to consume:", NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false),
                     Component.text("- +1 Permanent Heart", NamedTextColor.RED).decoration(TextDecoration.ITALIC, false),
@@ -114,10 +108,8 @@ public class EnchantedFeatherPlugin extends JavaPlugin implements Listener, Comm
     }
 
     public boolean isEnchantedFeather(ItemStack item) {
-        if (item == null || item.getType() != Material.FEATHER || !item.hasItemMeta()) {
-            return false;
-        }
-        return item.getItemMeta().getPersistentDataContainer().has(featherKey, PersistentDataType.BYTE);
+        return item != null && item.getType() == Material.FEATHER && item.hasItemMeta()
+                && item.getItemMeta().getPersistentDataContainer().has(featherKey, PersistentDataType.BYTE);
     }
 
     public boolean hasActivePower(Player player) {
@@ -129,51 +121,41 @@ public class EnchantedFeatherPlugin extends JavaPlugin implements Listener, Comm
     public void onPlayerInteract(PlayerInteractEvent event) {
         if (event.getHand() != EquipmentSlot.HAND) return;
         if (event.getAction() != Action.RIGHT_CLICK_AIR && event.getAction() != Action.RIGHT_CLICK_BLOCK) return;
-
         Player player = event.getPlayer();
         ItemStack item = player.getInventory().getItemInMainHand();
         if (!isEnchantedFeather(item)) return;
-
         event.setCancelled(true);
 
         AttributeInstance maxHealthAttr = player.getAttribute(Attribute.MAX_HEALTH);
         if (maxHealthAttr != null) {
-            double maxAllowedHealth = getConfig().getDouble("max-hearts", 20.0) * 2.0;
+            double maxAllowed = getConfig().getDouble("max-hearts", 20.0) * 2.0;
             double currentMax = maxHealthAttr.getBaseValue();
-            if (currentMax < maxAllowedHealth) {
-                double newMax = Math.min(maxAllowedHealth, currentMax + 2.0);
+            if (currentMax < maxAllowed) {
+                double newMax = Math.min(maxAllowed, currentMax + 2.0);
                 maxHealthAttr.setBaseValue(newMax);
                 player.setHealth(Math.min(newMax, player.getHealth() + 2.0));
             }
         }
-
         item.setAmount(item.getAmount() - 1);
-
-        int durationSeconds = getConfig().getInt("power-duration-seconds", 60);
-        activePowers.put(player.getUniqueId(), System.currentTimeMillis() + (durationSeconds * 1000L));
-
+        int duration = getConfig().getInt("power-duration-seconds", 60);
+        activePowers.put(player.getUniqueId(), System.currentTimeMillis() + (duration * 1000L));
         if (player.getGameMode() != GameMode.CREATIVE && player.getGameMode() != GameMode.SPECTATOR) {
             player.setAllowFlight(true);
         }
-
         player.playSound(player.getLocation(), Sound.BLOCK_SLIME_BLOCK_PLACE, 1.0f, 1.2f);
-        player.sendMessage(Component.text("Enchanted Feather consumed! +1 Heart & Sky Powers active for " + durationSeconds + "s!", NamedTextColor.AQUA));
+        player.sendMessage(Component.text("Enchanted Feather consumed! +1 Heart & Sky Powers active for " + duration + "s!", NamedTextColor.AQUA));
     }
 
     @EventHandler
     public void onPlayerToggleFlight(PlayerToggleFlightEvent event) {
         Player player = event.getPlayer();
-        if (player.getGameMode() == GameMode.CREATIVE || player.getGameMode() == GameMode.SPECTATOR) return;
-        if (!hasActivePower(player)) return;
-
+        if (player.getGameMode() == GameMode.CREATIVE || player.getGameMode() == GameMode.SPECTATOR || !hasActivePower(player)) return;
         event.setCancelled(true);
         player.setAllowFlight(false);
         player.setFlying(false);
-
-        double upward = getConfig().getDouble("double-jump-upward", 1.15);
-        double forward = getConfig().getDouble("double-jump-forward", 0.65);
-
-        Vector velocity = player.getLocation().getDirection().multiply(forward).setY(upward);
+        Vector velocity = player.getLocation().getDirection()
+                .multiply(getConfig().getDouble("double-jump-forward", 0.65))
+                .setY(getConfig().getDouble("double-jump-upward", 1.15));
         player.setVelocity(velocity);
         player.getWorld().playSound(player.getLocation(), Sound.BLOCK_SLIME_BLOCK_FALL, 1.2f, 1.0f);
     }
@@ -181,68 +163,52 @@ public class EnchantedFeatherPlugin extends JavaPlugin implements Listener, Comm
     @EventHandler
     public void onPlayerMove(PlayerMoveEvent event) {
         Player player = event.getPlayer();
-        if (player.getGameMode() == GameMode.CREATIVE || player.getGameMode() == GameMode.SPECTATOR) return;
-        if (hasActivePower(player) && player.isOnGround() && !player.getAllowFlight()) {
+        if (player.getGameMode() != GameMode.CREATIVE && player.getGameMode() != GameMode.SPECTATOR
+                && hasActivePower(player) && player.isOnGround() && !player.getAllowFlight()) {
             player.setAllowFlight(true);
         }
     }
 
     @EventHandler
     public void onFallDamage(EntityDamageEvent event) {
-        if (event.getEntity() instanceof Player player && event.getCause() == EntityDamageEvent.DamageCause.FALL) {
-            if (hasActivePower(player)) {
-                event.setCancelled(true);
-            }
+        if (event.getEntity() instanceof Player player && event.getCause() == EntityDamageEvent.DamageCause.FALL && hasActivePower(player)) {
+            event.setCancelled(true);
         }
     }
 
     @EventHandler
     public void onMaceAttack(EntityDamageByEntityEvent event) {
-        if (event.getDamager() instanceof Player attacker && hasActivePower(attacker)) {
-            ItemStack weapon = attacker.getInventory().getItemInMainHand();
-            if (weapon.getType() == Material.MACE) {
-                double bonusMultiplier = getConfig().getDouble("mace-bonus-multiplier", 1.0);
-                event.setDamage(event.getDamage() * (1.0 + bonusMultiplier));
-            }
+        if (event.getDamager() instanceof Player attacker && hasActivePower(attacker)
+                && attacker.getInventory().getItemInMainHand().getType() == Material.MACE) {
+            event.setDamage(event.getDamage() * (1.0 + getConfig().getDouble("mace-bonus-multiplier", 1.0)));
         }
     }
 
     @EventHandler
     public void onInventoryClick(InventoryClickEvent event) {
-        Inventory topInv = event.getView().getTopInventory();
-        if (topInv.getType() != InventoryType.ENDER_CHEST) return;
-
+        if (event.getView().getTopInventory().getType() != InventoryType.ENDER_CHEST) return;
         if (isEnchantedFeather(event.getCurrentItem()) || isEnchantedFeather(event.getCursor())) {
             event.setCancelled(true);
             event.getWhoClicked().sendMessage(Component.text("You cannot put Enchanted Feathers in an Ender Chest!", NamedTextColor.RED));
             return;
         }
-
-        if (event.getClick() == ClickType.NUMBER_KEY) {
-            ItemStack hotbarItem = event.getWhoClicked().getInventory().getItem(event.getHotbarButton());
-            if (isEnchantedFeather(hotbarItem)) {
-                event.setCancelled(true);
-                event.getWhoClicked().sendMessage(Component.text("You cannot put Enchanted Feathers in an Ender Chest!", NamedTextColor.RED));
-            }
+        if (event.getClick() == ClickType.NUMBER_KEY && isEnchantedFeather(event.getWhoClicked().getInventory().getItem(event.getHotbarButton()))) {
+            event.setCancelled(true);
+            event.getWhoClicked().sendMessage(Component.text("You cannot put Enchanted Feathers in an Ender Chest!", NamedTextColor.RED));
         }
     }
 
     @EventHandler
     public void onInventoryDrag(InventoryDragEvent event) {
-        if (event.getView().getTopInventory().getType() == InventoryType.ENDER_CHEST) {
-            if (isEnchantedFeather(event.getOldCursor())) {
-                event.setCancelled(true);
-            }
+        if (event.getView().getTopInventory().getType() == InventoryType.ENDER_CHEST && isEnchantedFeather(event.getOldCursor())) {
+            event.setCancelled(true);
         }
     }
 
     @EventHandler
     public void onChickenDeath(EntityDeathEvent event) {
-        if (event.getEntityType() == EntityType.CHICKEN) {
-            double chance = getConfig().getDouble("chicken-drop-chance", 0.02);
-            if (random.nextDouble() <= chance) {
-                event.getDrops().add(createEnchantedFeather(1));
-            }
+        if (event.getEntityType() == EntityType.CHICKEN && random.nextDouble() <= getConfig().getDouble("chicken-drop-chance", 0.02)) {
+            event.getDrops().add(createEnchantedFeather(1));
         }
     }
 
@@ -250,30 +216,26 @@ public class EnchantedFeatherPlugin extends JavaPlugin implements Listener, Comm
     public void onPlayerDeath(PlayerDeathEvent event) {
         Player victim = event.getEntity();
         Player killer = victim.getKiller();
+        if (killer == null || killer.equals(victim)) return;
 
-        if (killer != null && !killer.equals(victim)) {
-            event.getDrops().add(createEnchantedFeather(1));
+        event.getDrops().add(createEnchantedFeather(1));
+        AttributeInstance maxHealthAttr = victim.getAttribute(Attribute.MAX_HEALTH);
+        if (maxHealthAttr == null) return;
 
-            AttributeInstance maxHealthAttr = victim.getAttribute(Attribute.MAX_HEALTH);
-            if (maxHealthAttr != null) {
-                double newMaxHealth = maxHealthAttr.getBaseValue() - 2.0;
-
-                if (newMaxHealth <= 0.0) {
-                    event.getDrops().clear();
-                    victim.getInventory().clear();
-                    victim.getPersistentDataContainer().set(pendingResetKey, PersistentDataType.BYTE, (byte) 1);
-                    maxHealthAttr.setBaseValue(20.0);
-
-                    String banMessage = getConfig().getString("ban-message", "Your feathers were plucke of");
-                    Bukkit.getScheduler().runTask(this, () -> {
-                        Bukkit.getBanList(BanList.Type.NAME).addBan(victim.getName(), banMessage, null, "EnchantedFeatherSMP");
-                        victim.kick(Component.text(banMessage, NamedTextColor.RED));
-                    });
-                } else {
-                    maxHealthAttr.setBaseValue(newMaxHealth);
-                    victim.sendMessage(Component.text("You lost 1 heart! Remaining hearts: " + (int) (newMaxHealth / 2), NamedTextColor.RED));
-                }
-            }
+        double newMaxHealth = maxHealthAttr.getBaseValue() - 2.0;
+        if (newMaxHealth <= 0.0) {
+            event.getDrops().clear();
+            victim.getInventory().clear();
+            victim.getPersistentDataContainer().set(pendingResetKey, PersistentDataType.BYTE, (byte) 1);
+            maxHealthAttr.setBaseValue(20.0);
+            String banMsg = getConfig().getString("ban-message", "Your feathers were plucke of");
+            Bukkit.getScheduler().runTask(this, () -> {
+                Bukkit.getBanList(BanList.Type.NAME).addBan(victim.getName(), banMsg, null, "EnchantedFeatherSMP");
+                victim.kick(Component.text(banMsg, NamedTextColor.RED));
+            });
+        } else {
+            maxHealthAttr.setBaseValue(newMaxHealth);
+            victim.sendMessage(Component.text("You lost 1 heart! Remaining hearts: " + (int) (newMaxHealth / 2), NamedTextColor.RED));
         }
     }
 
@@ -284,9 +246,7 @@ public class EnchantedFeatherPlugin extends JavaPlugin implements Listener, Comm
             player.getPersistentDataContainer().remove(pendingResetKey);
             player.getInventory().clear();
             AttributeInstance maxHealthAttr = player.getAttribute(Attribute.MAX_HEALTH);
-            if (maxHealthAttr != null) {
-                maxHealthAttr.setBaseValue(20.0);
-            }
+            if (maxHealthAttr != null) maxHealthAttr.setBaseValue(20.0);
             player.setHealth(20.0);
             player.sendMessage(Component.text("You have been unbanned! Your hearts and inventory were reset.", NamedTextColor.GREEN));
         }
@@ -303,77 +263,62 @@ public class EnchantedFeatherPlugin extends JavaPlugin implements Listener, Comm
             sender.sendMessage(Component.text("You do not have permission to use this command.", NamedTextColor.RED));
             return true;
         }
-
-        List<String> argList = Arrays.asList(args);
-        if (argList.isEmpty()) {
-            sender.sendMessage(Component.text("Usage: /feather <give|reload|un-ban>", NamedTextColor.YELLOW));
+        List<String> list = Arrays.asList(args);
+        if (list.isEmpty()) {
+            sender.sendMessage(Component.text("Usage: /feather [give|reload|un-ban]", NamedTextColor.YELLOW));
             return true;
         }
-
-        String sub = argList.get(0).toLowerCase();
-
-        switch (sub) {
+        switch (list.get(0).toLowerCase()) {
             case "give" -> {
-                if (argList.size() < 3) {
-                    sender.sendMessage(Component.text("Usage: /feather give <player> <amount>", NamedTextColor.RED));
+                if (list.size() < 3) {
+                    sender.sendMessage(Component.text("Usage: /feather give [player] [amount]", NamedTextColor.RED));
                     return true;
                 }
-                Player target = Bukkit.getPlayerExact(argList.get(1));
+                Player target = Bukkit.getPlayerExact(list.get(1));
                 if (target == null) {
                     sender.sendMessage(Component.text("Player not found.", NamedTextColor.RED));
                     return true;
                 }
-                int amount;
                 try {
-                    amount = Integer.parseInt(argList.get(2));
+                    int amount = Integer.parseInt(list.get(2));
                     if (amount <= 0) throw new NumberFormatException();
+                    target.getInventory().addItem(createEnchantedFeather(amount));
+                    sender.sendMessage(Component.text("Gave " + amount + " Enchanted Feather(s) to " + target.getName() + ".", NamedTextColor.GREEN));
                 } catch (NumberFormatException e) {
                     sender.sendMessage(Component.text("Amount must be a positive number.", NamedTextColor.RED));
-                    return true;
                 }
-                target.getInventory().addItem(createEnchantedFeather(amount));
-                sender.sendMessage(Component.text("Gave " + amount + " Enchanted Feather(s) to " + target.getName() + ".", NamedTextColor.GREEN));
             }
             case "reload" -> {
                 reloadConfig();
                 sender.sendMessage(Component.text("EnchantedFeatherSMP config reloaded!", NamedTextColor.GREEN));
             }
             case "un-ban", "unban" -> {
-                if (argList.size() < 2) {
-                    sender.sendMessage(Component.text("Usage: /feather un-ban <player>", NamedTextColor.RED));
+                if (list.size() < 2) {
+                    sender.sendMessage(Component.text("Usage: /feather un-ban [player]", NamedTextColor.RED));
                     return true;
                 }
-                String targetName = argList.get(1);
+                String targetName = list.get(1);
                 OfflinePlayer offlineTarget = Bukkit.getOfflinePlayer(targetName);
-
                 if (Bukkit.getBanList(BanList.Type.NAME).isBanned(targetName)) {
                     Bukkit.getBanList(BanList.Type.NAME).pardon(targetName);
                 }
-
                 if (offlineTarget.getUniqueId() != null) {
-                    File worldFolder = Bukkit.getWorlds().get(0).getWorldFolder();
-                    File playerData = new File(worldFolder, "playerdata/" + offlineTarget.getUniqueId() + ".dat");
-                    if (playerData.exists()) {
-                        playerData.delete();
-                    }
+                    File playerData = new File(Bukkit.getWorlds().get(0).getWorldFolder(), "playerdata/" + offlineTarget.getUniqueId() + ".dat");
+                    if (playerData.exists()) playerData.delete();
                 }
-
                 sender.sendMessage(Component.text("Unbanned " + targetName + " and reset their hearts and inventory.", NamedTextColor.GREEN));
             }
             default -> sender.sendMessage(Component.text("Unknown subcommand. Use: give, reload, un-ban", NamedTextColor.RED));
         }
-
         return true;
     }
 
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String... args) {
         if (!sender.hasPermission("enchantedfeather.admin")) return List.of();
-        List<String> argList = Arrays.asList(args);
-        if (argList.size() == 1) {
-            return Arrays.asList("give", "reload", "un-ban");
-        }
-        if (argList.size() == 2 && argList.get(0).equalsIgnoreCase("give")) {
+        List<String> list = Arrays.asList(args);
+        if (list.size() == 1) return Arrays.asList("give", "reload", "un-ban");
+        if (list.size() == 2 && list.get(0).equalsIgnoreCase("give")) {
             List<String> names = new ArrayList<>();
             for (Player p : Bukkit.getOnlinePlayers()) names.add(p.getName());
             return names;
