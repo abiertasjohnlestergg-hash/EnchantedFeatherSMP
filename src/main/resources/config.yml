@@ -1,3 +1,9 @@
+# Maximum number of Enchanted Feathers a player can consume
+max-feathers-consumed: 10
+
+# Max hearts a player can stack (20 hearts = 40.0 health)
+max-hearts: 20
+
 # Duration of double-jump, no fall damage, and mace boost in seconds
 power-duration-seconds: 60
 
@@ -10,9 +16,6 @@ mace-bonus-multiplier: 1.0
 
 # Drop chance from chickens (0.02 = 2%)
 chicken-drop-chance: 0.02
-
-# Max hearts a player can stack (20 hearts = 40.0 health)
-max-hearts: 20
 
 # Ban message when a player reaches 0 hearts
 ban-message: "Your feathers were plucke of"
