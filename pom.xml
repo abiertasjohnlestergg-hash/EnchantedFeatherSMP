@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<project xmlns="http://apache.org"
-         xmlns:xsi="http://w3.org"
-         xsi:schemaLocation="http://apache.org http://apache.org">
+<project>
     <modelVersion>4.0.0</modelVersion>
 
     <groupId>com.feathersmp</groupId>
@@ -12,12 +10,14 @@
     <properties>
         <maven.compiler.release>21</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <repo.host>repo.papermc.io</repo.host>
+        <repo.path>repository/maven-public/</repo.path>
     </properties>
 
     <repositories>
         <repository>
             <id>papermc</id>
-            <url>https://repo.papermc.io</url>
+            <url>https://${repo.host}/${repo.path}</url>
         </repository>
     </repositories>
 
