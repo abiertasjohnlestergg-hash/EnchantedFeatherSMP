@@ -205,7 +205,7 @@ public class EnchantedFeatherPlugin extends JavaPlugin implements Listener, Comm
                 event.setDamage(event.getDamage() * (1.0 + bonusMultiplier));
             }
         }
-    }
+     }
 
     @EventHandler
     public void onInventoryClick(InventoryClickEvent event) {
@@ -222,3 +222,4 @@ public class EnchantedFeatherPlugin extends JavaPlugin implements Listener, Comm
             ItemStack hotbarItem = event.getWhoClicked().getInventory().getItem(event.getHotbarButton());
             if (isEnchantedFeather(hotbarItem)) {
                 event.setCancelled(true);
+
